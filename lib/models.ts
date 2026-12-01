@@ -47,6 +47,7 @@ const clientKeyProviders = new Set([
   'fireworks',
   'xai',
   'deepseek',
+  'morse',
 ])
 
 // Returns the caller's API key when the request will be sent with it.
@@ -124,6 +125,11 @@ export function getModelClient(model: LLMModel, config: LLMModelConfig) {
       createOpenAI({
         apiKey: apiKey || process.env.DEEPSEEK_API_KEY,
         baseURL: 'https://api.deepseek.com/v1',
+      })(modelNameString),
+    morse: () =>
+      createOpenAI({
+        apiKey: apiKey || process.env.MORSE_API_KEY,
+        baseURL: 'https://inference.trymorse.ai/v1',
       })(modelNameString),
   }
 
