@@ -407,6 +407,34 @@
       "multiModal": false
     },
     {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "provider": "Morse",
+      "providerId": "morse",
+      "name": "DeepSeek V4.1 Flash",
+      "multiModal": true
+    },
+    {
+      "id": "z-ai/glm-5.3",
+      "provider": "Morse",
+      "providerId": "morse",
+      "name": "GLM 5.3",
+      "multiModal": false
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "provider": "Morse",
+      "providerId": "morse",
+      "name": "Kimi K3.1 Pro",
+      "multiModal": true
+    },
+    {
+      "id": "qwen/qwen3-coder",
+      "provider": "Morse",
+      "providerId": "morse",
+      "name": "Qwen3 Coder 480B",
+      "multiModal": false
+    },
+    {
       "id": "llama3.1",
       "provider": "Ollama",
       "providerId": "ollama",
