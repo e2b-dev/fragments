@@ -1,3 +1,4 @@
+import { FlooSandbox } from '@/lib/floo-sandbox'
 import { FragmentSchema } from '@/lib/schema'
 import { ExecutionResultInterpreter, ExecutionResultWeb } from '@/lib/types'
 import { Sandbox } from '@e2b/code-interpreter'
@@ -22,23 +23,42 @@ export async function POST(req: Request) {
   console.log('userID', userID)
   // console.log('apiKey', apiKey)
 
+  // Sandbox provider: E2B by default, Floo when SANDBOX_PROVIDER=floo.
+  // Floo sandboxes do not expose public ports, so they can only run the
+  // code-interpreter template; web templates stay on E2B (see
+  // lib/floo-sandbox.ts).
+  const useFloo = process.env.SANDBOX_PROVIDER === 'floo'
+  if (useFloo && fragment.template !== 'code-interpreter-v1') {
+    return new Response(
+      JSON.stringify({
+        error:
+          'SANDBOX_PROVIDER=floo only supports the code-interpreter-v1 template: Floo sandboxes do not expose public ports for web previews. Unset SANDBOX_PROVIDER to run web templates on E2B.',
+      }),
+      { status: 400 },
+    )
+  }
+
   // Create an interpreter or a sandbox
-  const sbx = await Sandbox.create(fragment.template, {
-    metadata: {
-      template: fragment.template,
-      userID: userID ?? '',
-      teamID: teamID ?? '',
-    },
-    timeoutMs: sandboxTimeout,
-    ...(teamID && accessToken
-      ? {
-          headers: {
-            'X-Supabase-Team': teamID,
-            'X-Supabase-Token': accessToken,
-          },
-        }
-      : {}),
-  })
+  const sbx = useFloo
+    ? await FlooSandbox.create(fragment.template, {
+        timeoutMs: sandboxTimeout,
+      })
+    : await Sandbox.create(fragment.template, {
+        metadata: {
+          template: fragment.template,
+          userID: userID ?? '',
+          teamID: teamID ?? '',
+        },
+        timeoutMs: sandboxTimeout,
+        ...(teamID && accessToken
+          ? {
+              headers: {
+                'X-Supabase-Team': teamID,
+                'X-Supabase-Token': accessToken,
+              },
+            }
+          : {}),
+      })
 
   // Install packages
   if (fragment.has_additional_dependencies) {
