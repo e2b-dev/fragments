@@ -140,76 +140,59 @@ npm run build
 
 ### Adding custom personas
 
-1. Make sure [E2B CLI](https://e2b.dev/docs/cli?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=fragments) is installed and you're logged in.
+A persona pairs an E2B sandbox template with an entry in the Fragments template registry. This example adds a Streamlit dashboard builder. Run the commands from the repository root after installing the app's dependencies.
 
-2. Add a new folder under [sandbox-templates/](sandbox-templates/)
+1. Copy the [Streamlit template](sandbox-templates/streamlit-developer) and give it a new alias:
 
-3. Initialize a new template using E2B CLI:
-
-    ```
-    e2b template init
-    ```
-
-    This will create a new file called `e2b.Dockerfile`.
-
-4. Adjust the `e2b.Dockerfile`
-
-    Here's an example streamlit template:
-
-    ```Dockerfile
-    # You can use most Debian-based base images
-    FROM python:3.19-slim
-
-    RUN pip3 install --no-cache-dir streamlit pandas numpy matplotlib requests seaborn plotly
-
-    # Copy the code to the container
-    WORKDIR /home/user
-    COPY . /home/user
+    ```sh
+    cp -R sandbox-templates/streamlit-developer sandbox-templates/dashboard-builder
+    npm --prefix sandbox-templates/dashboard-builder pkg set name=dashboard-builder
+    npm --prefix sandbox-templates/dashboard-builder install --package-lock-only
     ```
 
-5. Specify a custom start command in `e2b.toml`:
+    The build scripts read the alias from the copied `package.json`. Choose a name unique to your project and use it consistently below. Customize `template.ts` to change the installed packages, files or startup command. The example keeps `app.py` and port `8501`.
 
-    ```toml
-    start_cmd = "cd /home/user && streamlit run app.py"
-    ```
+2. Open [lib/templates.ts](lib/templates.ts) and insert this property **inside** `const templates = { ... }`, alongside the existing Streamlit entry:
 
-6. Deploy the template with the E2B CLI
-
-    ```
-    e2b template build --name <template-name>
-    ```
-
-    After the build has finished, you should get the following message:
-
-    ```
-    ✅ Building sandbox template <template-id> <template-name> finished.
-    ```
-
-7. Open [lib/templates.json](lib/templates.json) in your code editor.
-
-    Add your new template to the list. Here's an example for Streamlit:
-
-    ```json
-    "streamlit-developer": {
-      "name": "Streamlit developer",
-      "lib": [
-        "streamlit",
-        "pandas",
-        "numpy",
-        "matplotlib",
-        "requests",
-        "seaborn",
-        "plotly"
+    ```ts
+    [getTemplateIdSuffix('dashboard-builder')]: {
+      name: 'Dashboard builder',
+      lib: [
+        'streamlit',
+        'pandas',
+        'numpy',
+        'matplotlib',
+        'requests',
+        'seaborn',
+        'plotly',
       ],
-      "file": "app.py",
-      "instructions": "A streamlit app that reloads automatically.",
-      "port": 8501 // can be null
+      file: 'app.py',
+      instructions: 'Build an interactive Streamlit dashboard with charts and filters.',
+      port: 8501,
     },
     ```
 
-    Provide a template id (as key), name, list of dependencies, entrypoint and a port (optional). You can also add additional instructions that will be given to the LLM.
+    The picker displays `name`. Fragments includes `instructions`, `lib`, `file` and `port` in the model prompt, so keep them in sync with the sandbox. The `lib` list does not install packages.
 
-4. Optionally, add a new logo under [public/thirdparty/templates](public/thirdparty/templates)
+3. Add an SVG named after the base alias in [public/thirdparty/templates](public/thirdparty/templates). To reuse the Streamlit icon:
+
+    ```sh
+    cp public/thirdparty/templates/streamlit-developer.svg public/thirdparty/templates/dashboard-builder.svg
+    ```
+
+4. Start the app with `npm run dev`. Open **Auto** in the chat input and select **Dashboard builder** under **Persona**. Check that the name and icon appear. You can verify the picker before building a sandbox or sending a prompt.
+
+5. Before running a fragment, make `E2B_API_KEY` available in your shell. Run **one** of these remote builds for your target environment:
+
+    ```sh
+    # Development (npm run dev)
+    npm --prefix sandbox-templates/dashboard-builder run build:dev
+
+    # Production (npm run build followed by npm start)
+    npm --prefix sandbox-templates/dashboard-builder run build:prod
+    ```
+
+    [build.dev.ts](sandbox-templates/streamlit-developer/build.dev.ts) adds `-dev` to the alias, while [build.prod.ts](sandbox-templates/streamlit-developer/build.prod.ts) uses it unchanged. Pass the base alias to `getTemplateIdSuffix` so the app requests `dashboard-builder-dev` in development and `dashboard-builder` in production. If the persona appears but the sandbox cannot be found, check that the matching alias was built in the same E2B account.
 
 ### Adding custom LLM models
 
